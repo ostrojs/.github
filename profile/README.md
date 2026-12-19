@@ -38,39 +38,6 @@ npm run dev
 
 ---
 
-## Core Packages
-
-| Package | Description | Repository |
-| :--- | :--- | :--- |
-| **`ostro`** | Application starter template for OstroJS 2.x | [ostrojs/ostro](https://github.com/ostrojs/ostro) |
-| **`@ostro/installer`** | CLI project scaffolder (`npx @ostro/installer new`) | [ostrojs/installer](https://github.com/ostrojs/installer) |
-| **`@ostro/framework`** | Core MVC framework & service providers | [ostrojs/framework](https://github.com/ostrojs/framework) |
-| **`@ostro/foundation`** | Application bootstrap & lifecycle foundation | [ostrojs/foundation](https://github.com/ostrojs/foundation) |
-| **`@ostro/contracts`** | Shared TypeScript interfaces & contracts | [ostrojs/contracts](https://github.com/ostrojs/contracts) |
-| **`@ostro/container`** | IoC dependency injection container | [ostrojs/container](https://github.com/ostrojs/container) |
-| **`@ostro/http`** | HTTP kernel, request/response & middleware | [ostrojs/http](https://github.com/ostrojs/http) |
-| **`@ostro/router`** | Expressive HTTP routing engine | [ostrojs/router](https://github.com/ostrojs/router) |
-| **`@ostro/server`** | Node.js HTTP server adapter | [ostrojs/server](https://github.com/ostrojs/server) |
-| **`@ostro/database`** | SQL ORM & relationship query builder (Postgres, MySQL, MSSQL, SQLite) | [ostrojs/database](https://github.com/ostrojs/database) |
-| **`@ostro/auth`** | Authentication guards (Session, JWT, Passport) | [ostrojs/auth](https://github.com/ostrojs/auth) |
-| **`@ostro/validation`** | Schema & request input validation | [ostrojs/validation](https://github.com/ostrojs/validation) |
-| **`@ostro/view`** | Multi-engine template rendering | [ostrojs/view](https://github.com/ostrojs/view) |
-| **`@ostro/vite`** | Official Vite plugin & asset helper for OstroJS | [ostrojs/vite](https://github.com/ostrojs/vite) |
-| **`@ostro/builder`** | Unified build & asset compiler for the OstroJS ecosystem | [ostrojs/builder](https://github.com/ostrojs/builder) |
-| **`@ostro/serverless`** | Serverless adapter for deploying OstroJS to AWS Lambda & cloud functions | [ostrojs/serverless](https://github.com/ostrojs/serverless) |
-| **`@ostro/console`** | Assistant CLI command runner | [ostrojs/console](https://github.com/ostrojs/console) |
-| **`@ostro/cache`** | Caching layer (Memory, Database, File, Redis) | [ostrojs/cache](https://github.com/ostrojs/cache) |
-| **`@ostro/session`** | Pluggable session management | [ostrojs/session](https://github.com/ostrojs/session) |
-| **`@ostro/filesystem`** | Unified storage & filesystem driver | [ostrojs/filesystem](https://github.com/ostrojs/filesystem) |
-| **`@ostro/encryption`** | Hashing & encryption utilities | [ostrojs/encryption](https://github.com/ostrojs/encryption) |
-| **`@ostro/config`** | Environment-aware configuration loader | [ostrojs/config](https://github.com/ostrojs/config) |
-| **`@ostro/cookie`** | Signed & encrypted cookie handling | [ostrojs/cookie](https://github.com/ostrojs/cookie) |
-| **`@ostro/logger`** | Structured application logging | [ostrojs/logger](https://github.com/ostrojs/logger) |
-| **`@ostro/pagination`** | Database & collection pagination | [ostrojs/pagination](https://github.com/ostrojs/pagination) |
-| **`@ostro/support`** | Shared helpers & support utilities | [ostrojs/support](https://github.com/ostrojs/support) |
-
----
-
 ## Documentation & AI Context
 
 - **Official Documentation**: [https://ostrojs.com/docs](https://ostrojs.com/docs)

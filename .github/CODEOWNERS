@@ -1,0 +1,5 @@
+# Protect workflows, dependency manifests, and security policies (Owner-only sign-off)
+/.github/workflows/ @amarksingh
+/package.json @amarksingh
+/SECURITY.md @amarksingh
+/LICENSE* @amarksingh

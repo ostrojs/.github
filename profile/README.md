@@ -60,3 +60,13 @@ We love first-time and seasoned open-source contributors!
 
 - **Official Documentation**: [https://ostrojs.com/docs](https://ostrojs.com/docs)
 - **LLM / AI Coding Assistant Context**: [https://ostrojs.com/llms.txt](https://ostrojs.com/llms.txt) — feed this directly to your AI editor or agent for accurate OstroJS 2.x APIs and conventions.
+
+---
+
+## Contributors
+
+Thank you to every developer helping build OstroJS!
+
+<a href="https://github.com/ostrojs/ostro/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=ostrojs/ostro" alt="OstroJS Contributors" />
+</a>

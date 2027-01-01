@@ -1,0 +1,52 @@
+name: Reusable Issue Claim Bot
+
+on:
+  workflow_call:
+
+jobs:
+  claim:
+    name: Handle /claim & /unclaim
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'issue_comment' &&
+      !github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      (startsWith(github.event.comment.body, '/claim') || startsWith(github.event.comment.body, '/unclaim'))
+    permissions:
+      issues: write
+    steps:
+      - name: Process claim command
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const body = (context.payload.comment.body || '').trim();
+            const user = context.payload.comment.user.login;
+            const issue = context.payload.issue;
+            const { owner, repo } = context.repo;
+            const issue_number = issue.number;
+            const assignees = (issue.assignees || []).map(a => a.login);
+
+            if (body.startsWith('/claim')) {
+              if (assignees.length > 0) {
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number,
+                  body: `@${user} This issue is already claimed by ${assignees.map(a => '@' + a).join(', ')}. Browse other open \`good first issue\` tickets [here](https://github.com/search?q=org%3Aostrojs+label%3A%22good+first+issue%22+is%3Aopen+no%3Aassignee&type=issues)!`
+                });
+                return;
+              }
+              await github.rest.issues.addAssignees({ owner, repo, issue_number, assignees: [user] });
+              await github.rest.issues.addLabels({ owner, repo, issue_number, labels: ['claimed'] }).catch(() => {});
+              await github.rest.issues.createComment({
+                owner, repo, issue_number,
+                body: `🙌 Assigned to @${user}! Please target the **\`dev\`** branch from your fork when opening your PR (see [CONTRIBUTING.md](https://github.com/ostrojs/.github/blob/main/CONTRIBUTING.md)). Comment \`/unclaim\` anytime if you need to release it.`
+              });
+            } else if (body.startsWith('/unclaim')) {
+              if (!assignees.includes(user)) return;
+              await github.rest.issues.removeAssignees({ owner, repo, issue_number, assignees: [user] });
+              await github.rest.issues.removeLabel({ owner, repo, issue_number, name: 'claimed' }).catch(() => {});
+              await github.rest.issues.createComment({
+                owner, repo, issue_number,
+                body: `Released assignment from @${user}. This issue is open for someone else to \`/claim\`!`
+              });
+            }

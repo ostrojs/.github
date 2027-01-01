@@ -106,3 +106,9 @@ By contributing, you agree that your contributions will be licensed under the MI
 ## Joining the OstroJS Team
 
 Contributors with **1+ merged Pull Request** are eligible to join the **`@ostrojs/contributors`** GitHub organization team (and grow into `@ostrojs/triage` and `@ostrojs/maintainers`). See [GOVERNANCE.md](GOVERNANCE.md) and introduce yourself in [OstroJS Discussions](https://github.com/ostrojs/ostro/discussions) once your PR is merged!
+
+---
+
+## Claiming an Issue (Prevent Duplicate Work)
+
+Before writing code for an open issue, please comment on the issue (or comment `/claim` where enabled) to let others know you are working on it. Claims without activity for 7 days may be released so other contributors can step in.

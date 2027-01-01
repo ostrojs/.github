@@ -4,7 +4,7 @@ Thank you for your interest in contributing to **OstroJS**! Whether you are fixi
 
 > [!IMPORTANT]
 > 1. **Always target `dev`** (never `master`) for all pull requests.
-> 2. **Do not modify or expand package `README.md` files.** Official docs live exclusively at **[https://ostrojs.com/docs](https://ostrojs.com/docs)**, and we will **open-source the OstroJS documentation repository soon** for direct documentation contributions.
+> 2. **Do not modify or expand package `README.md` files.** Official docs live exclusively at **[https://ostrojs.com/docs](https://ostrojs.com/docs)** and are open-sourced at **[`ostrojs/docs`](https://github.com/ostrojs/docs)** — open documentation PRs there (targeting `dev`)!
 
 ## Code of Conduct
 
@@ -42,6 +42,7 @@ OstroJS is modular — each concern lives in its own focused package under `gith
 
 | Area | Repository | Description |
 | :--- | :--- | :--- |
+| **Documentation** | [`ostrojs/docs`](https://github.com/ostrojs/docs) | Official Markdown docs powering `ostrojs.com/docs` (with live PR previews & auto-deploy) |
 | **Starter Application** | [`ostrojs/ostro`](https://github.com/ostrojs/ostro) | Default MVC app skeleton, config files, and GitHub Discussions |
 | **CLI Installer** | [`ostrojs/installer`](https://github.com/ostrojs/installer) | `ostro new <app>` project scaffolder (TS & JS) |
 | **Core Framework** | [`ostrojs/framework`](https://github.com/ostrojs/framework) | Meta-package bundling all core `@ostro/*` modules |
@@ -121,6 +122,6 @@ Before writing code for an open issue, please comment on the issue (or comment `
 
 ## Documentation & README Policy
 
-- **Official Documentation (`https://ostrojs.com/docs`)** is the single source of truth for full guides, tutorials, and API references.
+- **Official Documentation (`https://ostrojs.com/docs`)** is the single source of truth for full guides, tutorials, and API references. Its open-source Markdown source lives in **[`ostrojs/docs`](https://github.com/ostrojs/docs)**.
 - **Package `README.md` files** are intentionally kept concise (~30–50 lines: badges, short overview, install + minimal quickstart snippet, and a link to `https://ostrojs.com/docs`) so documentation never drifts out of sync across repositories.
-- Please do **not** open documentation or `README.md` expansion PRs/issues on individual `@ostro/*` package repositories — we will **open-source the OstroJS documentation repository soon** so documentation contributions can go directly to `ostrojs.com/docs`.
+- To improve or fix documentation, open a PR directly on **[`ostrojs/docs`](https://github.com/ostrojs/docs)** targeting **`dev`** — every PR gets a live Cloudflare preview URL, and merges to `2.x` automatically rebuild `https://ostrojs.com`. Please do **not** open README expansion PRs on individual `@ostro/*` package repositories.

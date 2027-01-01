@@ -21,4 +21,4 @@
 - [ ] Code builds cleanly (`npm run build`)
 - [ ] Unit tests added or updated and passing (`npm test`)
 - [ ] Test coverage covers all new/changed branches
-- [ ] Does **not** modify or expand package `README.md` files (full docs live at [ostrojs.com/docs](https://ostrojs.com/docs); the docs repo will be open-sourced soon)
+- [ ] Does **not** modify or expand package `README.md` files (submit docs PRs to [`ostrojs/docs`](https://github.com/ostrojs/docs) targeting `dev` instead)

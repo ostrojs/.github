@@ -112,3 +112,11 @@ Contributors with **1+ merged Pull Request** are eligible to join the **`@ostroj
 ## Claiming an Issue (Prevent Duplicate Work)
 
 Before writing code for an open issue, please comment on the issue (or comment `/claim` where enabled) to let others know you are working on it. Claims without activity for 7 days may be released so other contributors can step in.
+
+---
+
+## Documentation & README Policy
+
+- **Official Documentation (`https://ostrojs.com/docs`)** is the single source of truth for full guides, tutorials, and API references.
+- **Package `README.md` files** are intentionally kept concise (~30–50 lines: badges, short overview, install + minimal quickstart snippet, and a link to `https://ostrojs.com/docs`) so documentation never drifts out of sync across repositories.
+- To report missing or outdated docs on `ostrojs.com`, please use the **Documentation Improvement** issue form.

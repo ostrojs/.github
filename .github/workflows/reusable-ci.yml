@@ -20,6 +20,8 @@ jobs:
   ci:
     name: Lint, Test & Build (Node ${{ inputs.node-version }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -39,3 +41,174 @@ jobs:
       - name: Run TypeScript check & build
         if: ${{ inputs.run-build }}
         run: npm run build --if-present
+
+  security-audit:
+    name: Automated Security Audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js ${{ inputs.node-version }}
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Scan PR diff for secrets, workflow tampering, lifecycle scripts, and risky sinks
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          node <<'AUDIT'
+          const { execFileSync } = require('child_process');
+          const fs = require('fs');
+
+          const isPR = process.env.EVENT_NAME === 'pull_request';
+          const isFork = isPR && process.env.HEAD_REPO && process.env.HEAD_REPO !== process.env.BASE_REPO;
+          const summary = ['## 🛡️ Automated PR Security Audit', ''];
+          let hardFailures = 0;
+          let warnings = 0;
+
+          if (!isPR || !process.env.BASE_SHA || !process.env.HEAD_SHA) {
+            summary.push('- **Diff Scan**: Skipped (push event; dependency audit still runs below).');
+          } else {
+            const range = `${process.env.BASE_SHA}...${process.env.HEAD_SHA}`;
+            const changedFiles = execFileSync('git', ['diff', '--name-only', range], { encoding: 'utf8' })
+              .split('\n').filter(Boolean);
+            const diff = execFileSync('git', ['diff', '--unified=0', range], { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
+
+            // 1. Sensitive file guard for fork PRs
+            const sensitive = changedFiles.filter(f =>
+              f.startsWith('.github/workflows/') || f === '.npmrc' || f === 'LICENSE' || f === 'LICENSE.md'
+            );
+            if (isFork && sensitive.length) {
+              warnings++;
+              console.log(`::warning::Fork PR modifies sensitive files: ${sensitive.join(', ')} — requires explicit Owner review.`);
+              summary.push(`- ⚠️ **Sensitive Files Modified (Fork PR)**: \`${sensitive.join('`, `')}\` — requires explicit Owner review.`);
+            } else {
+              summary.push('- ✅ **Sensitive File Guard**: No unauthorized workflow/`.npmrc`/license changes.');
+            }
+
+            // Extract added lines with filenames
+            let currentFile = '';
+            const addedLines = [];
+            for (const line of diff.split('\n')) {
+              if (line.startsWith('+++ b/')) {
+                currentFile = line.slice(6);
+              } else if (line.startsWith('+') && !line.startsWith('+++')) {
+                addedLines.push({ file: currentFile, text: line.slice(1) });
+              }
+            }
+
+            // 2. Hard-fail: Secret / private key leak patterns
+            const secretRules = [
+              { name: 'AWS Access Key ID', re: /\bAKIA[0-9A-Z]{16}\b/ },
+              { name: 'GitHub Personal Access Token', re: /\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}\b/ },
+              { name: 'GitHub Fine-Grained PAT', re: /\bgithub_pat_[A-Za-z0-9_]{22,}\b/ },
+              { name: 'npm Access Token', re: /\bnpm_[A-Za-z0-9]{36}\b/ },
+              { name: 'Private Key Block', re: /-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/ },
+              { name: 'Slack Token', re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/ },
+            ];
+            const secretHits = [];
+            for (const { file, text } of addedLines) {
+              for (const rule of secretRules) {
+                if (rule.re.test(text)) {
+                  secretHits.push(`${rule.name} in ${file}`);
+                  console.log(`::error file=${file}::Potential secret leaked (${rule.name}). Remove credentials before merging.`);
+                }
+              }
+            }
+            if (secretHits.length) {
+              hardFailures += secretHits.length;
+              summary.push(`- ❌ **Secret Scan**: Found ${secretHits.length} potential secret(s): ${secretHits.join('; ')}`);
+            } else {
+              summary.push('- ✅ **Secret Scan**: No leaked tokens or private keys detected in PR diff.');
+            }
+
+            // 3. Hard-fail: Malicious npm lifecycle hooks added in fork package.json
+            const lifecycleHits = [];
+            if (isFork) {
+              for (const { file, text } of addedLines) {
+                if (file.endsWith('package.json') && /"(preinstall|install|postinstall|prepare)"\s*:/.test(text)) {
+                  lifecycleHits.push(`${file}: ${text.trim()}`);
+                  console.log(`::error file=${file}::Fork PR adds npm lifecycle hook (${text.trim()}). Blocked for supply-chain safety.`);
+                }
+              }
+            }
+            if (lifecycleHits.length) {
+              hardFailures += lifecycleHits.length;
+              summary.push(`- ❌ **Supply-Chain Guard**: Blocked new npm lifecycle script in \`package.json\`.`);
+            } else {
+              summary.push('- ✅ **Supply-Chain Guard**: No untrusted npm lifecycle hooks added.');
+            }
+
+            // 4. Advisory warning: Risky runtime sinks added in src/
+            const sinkRules = [
+              { name: 'eval()', re: /\beval\s*\(/ },
+              { name: 'new Function()', re: /\bnew\s+Function\s*\(/ },
+              { name: 'TLS verification disabled', re: /rejectUnauthorized\s*:\s*false/ },
+              { name: 'child_process shell execution', re: /\b(exec|execSync)\s*\(/ },
+            ];
+            const sinkHits = [];
+            for (const { file, text } of addedLines) {
+              if (!file.startsWith('src/')) continue;
+              for (const rule of sinkRules) {
+                if (rule.re.test(text)) {
+                  sinkHits.push(`${rule.name} in \`${file}\``);
+                  console.log(`::warning file=${file}::Security review note: added ${rule.name} — verify input sanitization.`);
+                }
+              }
+            }
+            if (sinkHits.length) {
+              warnings += sinkHits.length;
+              summary.push(`- ⚠️ **Static Sink Review**: ${sinkHits.join(', ')} (please verify input validation).`);
+            } else {
+              summary.push('- ✅ **Static Sink Review**: No high-risk runtime sinks added in `src/`.');
+            }
+          }
+
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');
+          }
+          if (hardFailures > 0) {
+            process.exit(1);
+          }
+          AUDIT
+
+      - name: Production dependency vulnerability audit (npm audit)
+        run: |
+          if [ ! -f package.json ]; then
+            echo "- ℹ️ **Dependency Audit**: No \`package.json\` found." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund >/dev/null 2>&1 || true
+          set +e
+          AUDIT_JSON=$(npm audit --omit=dev --json 2>/dev/null)
+          set -e
+          node -e '
+            const fs = require("fs");
+            const raw = process.env.AUDIT_JSON || "{}";
+            let data = {};
+            try { data = JSON.parse(raw); } catch {}
+            const v = data.metadata?.vulnerabilities || {};
+            const crit = v.critical || 0, high = v.high || 0, mod = v.moderate || 0, low = v.low || 0;
+            const line = `- ${crit > 0 ? "❌" : high > 0 ? "⚠️" : "✅"} **Production Dependency Audit (\`npm audit --omit=dev\`)**: critical=${crit}, high=${high}, moderate=${mod}, low=${low}`;
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + "\n");
+            }
+            console.log(line);
+            if (high > 0) {
+              console.log(`::warning::Production dependencies have ${high} high-severity advisory(ies). Run npm audit --omit=dev for details.`);
+            }
+            if (crit > 0) {
+              console.log(`::error::Production dependencies have ${crit} CRITICAL vulnerability(ies). Resolve before merging.`);
+              process.exit(1);
+            }
+          ' AUDIT_JSON="$AUDIT_JSON"

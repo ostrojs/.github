@@ -1,0 +1,135 @@
+name: Reusable Stale Claim Releaser
+
+on:
+  workflow_call:
+    inputs:
+      warn-days:
+        description: Days of inactivity before posting a polite reminder
+        type: number
+        default: 5
+      release-days:
+        description: Days of inactivity before releasing the claim
+        type: number
+        default: 7
+
+jobs:
+  release-stale-claims:
+    name: Check Stale Claims
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Remind or release inactive claimed issues
+        uses: actions/github-script@v7
+        env:
+          WARN_DAYS: ${{ inputs.warn-days || 5 }}
+          RELEASE_DAYS: ${{ inputs.release-days || 7 }}
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const warnMs = Number(process.env.WARN_DAYS) * 86400 * 1000;
+            const releaseMs = Number(process.env.RELEASE_DAYS) * 86400 * 1000;
+            const now = Date.now();
+            const reminderMarker = '<!-- ostrojs-claim-reminder -->';
+            const { owner, repo } = context.repo;
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner,
+              repo,
+              state: 'open',
+              labels: 'claimed',
+              per_page: 100,
+            });
+
+            const candidates = issues.filter(i => !i.pull_request);
+            console.log(`Found ${candidates.length} open claimed issue(s).`);
+
+            for (const issue of candidates) {
+              const issue_number = issue.number;
+
+              // Check timeline for claim timestamp and any open linked PR
+              const timeline = await github.paginate(github.rest.issues.listEventsForTimeline, {
+                owner,
+                repo,
+                issue_number,
+                per_page: 100,
+              });
+
+              const hasOpenPr = timeline.some(
+                ev =>
+                  ev.event === 'cross-referenced' &&
+                  ev.source &&
+                  ev.source.issue &&
+                  ev.source.issue.pull_request &&
+                  ev.source.issue.state === 'open'
+              );
+              if (hasOpenPr) {
+                console.log(`#${issue_number}: skipped (has open linked PR).`);
+                continue;
+              }
+
+              // Latest claim label event timestamp
+              let lastActivity = 0;
+              for (const ev of timeline) {
+                if (ev.event === 'labeled' && ev.label && ev.label.name === 'claimed') {
+                  lastActivity = Math.max(lastActivity, Date.parse(ev.created_at));
+                }
+              }
+
+              // Latest non-bot comment timestamp & check if reminder was already sent
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner,
+                repo,
+                issue_number,
+                per_page: 100,
+              });
+              let remindedAfterActivity = false;
+              for (const c of comments) {
+                const ts = Date.parse(c.created_at);
+                if (c.body && c.body.includes(reminderMarker)) {
+                  if (ts >= lastActivity) remindedAfterActivity = true;
+                  continue;
+                }
+                if (c.user && c.user.type !== 'Bot') {
+                  lastActivity = Math.max(lastActivity, ts);
+                  remindedAfterActivity = false;
+                }
+              }
+
+              if (!lastActivity) {
+                lastActivity = Date.parse(issue.updated_at);
+              }
+
+              const idleMs = now - lastActivity;
+              const assignees = (issue.assignees || []).map(a => a.login);
+              const mention = assignees.length > 0 ? assignees.map(a => '@' + a).join(' ') : 'Hi';
+
+              if (idleMs >= releaseMs) {
+                if (assignees.length > 0) {
+                  await github.rest.issues.removeAssignees({ owner, repo, issue_number, assignees }).catch(() => {});
+                }
+                await github.rest.issues.removeLabel({ owner, repo, issue_number, name: 'claimed' }).catch(() => {});
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number,
+                  body: `This claim has been automatically released after **${process.env.RELEASE_DAYS} days** of inactivity so others can pick it up. You are always welcome to comment \`/claim\` again whenever you're ready!`,
+                });
+                console.log(`#${issue_number}: released stale claim.`);
+              } else if (idleMs >= warnMs && !remindedAfterActivity) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number,
+                  body: [
+                    reminderMarker,
+                    `${mention} Quick check-in — are you still working on this issue?`,
+                    `If there's no update (or linked open PR) in the next **${Math.max(1, Number(process.env.RELEASE_DAYS) - Number(process.env.WARN_DAYS))} days**, this claim will be released so another contributor can pick it up. You can also comment \`/unclaim\` anytime if your plans changed!`,
+                  ].join('\n\n'),
+                });
+                console.log(`#${issue_number}: posted day-${process.env.WARN_DAYS} reminder.`);
+              } else {
+                console.log(`#${issue_number}: active (${Math.floor(idleMs / 86400000)}d idle).`);
+              }
+            }

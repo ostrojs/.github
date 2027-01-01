@@ -190,7 +190,7 @@ jobs:
           fi
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund >/dev/null 2>&1 || true
           set +e
-          AUDIT_JSON=$(npm audit --omit=dev --json 2>/dev/null)
+          export AUDIT_JSON=$(npm audit --omit=dev --json 2>/dev/null)
           set -e
           node -e '
             const fs = require("fs");
@@ -211,4 +211,4 @@ jobs:
               console.log(`::error::Production dependencies have ${crit} CRITICAL vulnerability(ies). Resolve before merging.`);
               process.exit(1);
             }
-          ' AUDIT_JSON="$AUDIT_JSON"
+          '

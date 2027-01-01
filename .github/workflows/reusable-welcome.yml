@@ -19,7 +19,7 @@ jobs:
             Welcome to **OstroJS**, and thank you for opening your first issue! 🎉
 
             A maintainer will review this shortly. In the meantime:
-            - 📖 Docs: https://ostrojs.com/docs
+            - 📖 Docs: https://ostrojs.com/docs (open-source Markdown: https://github.com/ostrojs/docs)
             - 💬 Introduce yourself & join Discussions: https://github.com/ostrojs/ostro/discussions
             - 🛠️ Want to submit a fix? Check our [Contributing Guide](https://github.com/ostrojs/.github/blob/main/CONTRIBUTING.md) (PRs from forks should target the `dev` branch).
           pr_message: |
@@ -29,6 +29,7 @@ jobs:
             1. Make sure your PR targets the **`dev`** branch (not `master`).
             2. A maintainer will approve CI (`npm test` and `npm run build`) and review your changes.
             3. Once your first PR is merged, you're eligible to join **`@ostrojs/contributors`**! See [GOVERNANCE.md](https://github.com/ostrojs/.github/blob/main/GOVERNANCE.md) and say hello in [OstroJS Discussions](https://github.com/ostrojs/ostro/discussions).
+            - 📝 For documentation edits, open PRs directly in [ostrojs/docs](https://github.com/ostrojs/docs) (live preview URL on every PR).
 
       - name: Guide fork PRs accidentally targeting master
         if: >-

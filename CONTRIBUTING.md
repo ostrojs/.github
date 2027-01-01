@@ -43,6 +43,7 @@ OstroJS is modular — each concern lives in its own focused package under `gith
 | Area | Repository | Description |
 | :--- | :--- | :--- |
 | **Documentation** | [`ostrojs/docs`](https://github.com/ostrojs/docs) | Official Markdown docs powering `ostrojs.com/docs` (with live PR previews & auto-deploy) |
+| **Website (`ostrojs.com`)** | [`ostrojs/ostrojs.com`](https://github.com/ostrojs/ostrojs.com) | Static site builder, templates, styles, and search powering `https://ostrojs.com` |
 | **Starter Application** | [`ostrojs/ostro`](https://github.com/ostrojs/ostro) | Default MVC app skeleton, config files, and GitHub Discussions |
 | **CLI Installer** | [`ostrojs/installer`](https://github.com/ostrojs/installer) | `ostro new <app>` project scaffolder (TS & JS) |
 | **Core Framework** | [`ostrojs/framework`](https://github.com/ostrojs/framework) | Meta-package bundling all core `@ostro/*` modules |

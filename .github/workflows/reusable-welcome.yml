@@ -20,17 +20,15 @@ jobs:
 
             A maintainer will review this shortly. In the meantime:
             - 📖 Docs: https://ostrojs.com/docs
-            - 💬 Community Q&A & RFCs: https://github.com/ostrojs/ostro/discussions
+            - 💬 Introduce yourself & join Discussions: https://github.com/ostrojs/ostro/discussions
             - 🛠️ Want to submit a fix? Check our [Contributing Guide](https://github.com/ostrojs/.github/blob/main/CONTRIBUTING.md) (PRs from forks should target the `dev` branch).
           pr-message: |
             Welcome to **OstroJS**, and thank you for your first Pull Request! 🚀
 
             Here is what happens next:
             1. Make sure your PR targets the **`dev`** branch (not `master`).
-            2. Automated CI checks (`npm test` and `npm run build`) will run on your PR.
-            3. A maintainer will review your changes and squash-merge into `dev` once approved.
-
-            Feel free to reach out in [OstroJS Discussions](https://github.com/ostrojs/ostro/discussions) if you need anything!
+            2. A maintainer will approve CI (`npm test` and `npm run build`) and review your changes.
+            3. Once your first PR is merged, you're eligible to join **`@ostrojs/contributors`**! See [GOVERNANCE.md](https://github.com/ostrojs/.github/blob/main/GOVERNANCE.md) and say hello in [OstroJS Discussions](https://github.com/ostrojs/ostro/discussions).
 
       - name: Guide fork PRs accidentally targeting master
         if: >-

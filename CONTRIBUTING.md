@@ -100,3 +100,9 @@ npm link @ostro/<package-name>
 ## License
 
 By contributing, you agree that your contributions will be licensed under the MIT License.
+
+---
+
+## Joining the OstroJS Team
+
+Contributors with **1+ merged Pull Request** are eligible to join the **`@ostrojs/contributors`** GitHub organization team (and grow into `@ostrojs/triage` and `@ostrojs/maintainers`). See [GOVERNANCE.md](GOVERNANCE.md) and introduce yourself in [OstroJS Discussions](https://github.com/ostrojs/ostro/discussions) once your PR is merged!

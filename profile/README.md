@@ -60,6 +60,7 @@ We love first-time and seasoned open-source contributors!
 
 - **Official Documentation**: [https://ostrojs.com/docs](https://ostrojs.com/docs)
 - **LLM / AI Coding Assistant Context**: [https://ostrojs.com/llms.txt](https://ostrojs.com/llms.txt) — feed this directly to your AI editor or agent for accurate OstroJS 2.x APIs and conventions.
+- **Package `README.md` Policy**: Package `README.md` files across `@ostro/*` stay intentionally minimal so docs never drift — please do not open README expansion PRs. The OstroJS documentation repository will be **open-sourced soon**!
 
 ---
 

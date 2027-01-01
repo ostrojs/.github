@@ -1,6 +1,10 @@
 # Contributing to OstroJS
 
-Thank you for your interest in contributing to **OstroJS**! Whether you are fixing a bug, adding a feature, writing tests, improving docs, or answering questions in Discussions, every contribution matters.
+Thank you for your interest in contributing to **OstroJS**! Whether you are fixing a bug, adding a feature, writing tests, adding JSDoc comments, or answering questions in Discussions, every contribution matters.
+
+> [!IMPORTANT]
+> 1. **Always target `dev`** (never `master`) for all pull requests.
+> 2. **Do not modify or expand package `README.md` files.** Official docs live exclusively at **[https://ostrojs.com/docs](https://ostrojs.com/docs)**, and we will **open-source the OstroJS documentation repository soon** for direct documentation contributions.
 
 ## Code of Conduct
 
@@ -78,7 +82,7 @@ npm link @ostro/<package-name>
 - Write clean, strict **TypeScript** matching the existing style in the repository.
 - Add or update unit tests for every bug fix or new feature — OstroJS packages target **100% test coverage** (statements, branches, functions, and lines).
 - Ensure both `npm test` and `npm run build` (`tsc --noEmit` + `ostro-build --prepare`) pass before opening a PR.
-- Use [Conventional Commits](https://www.conventionalcommits.org/) for PR titles (e.g., `feat: add S3 custom endpoint support`, `fix: resolve guard fallback in HasRoles`, `docs: add Query Builder examples`).
+- Use [Conventional Commits](https://www.conventionalcommits.org/) for PR titles (e.g., `feat: add S3 custom endpoint support`, `fix: resolve guard fallback in HasRoles`, `test: cover LengthAwarePaginator edge cases`).
 
 ---
 

@@ -13,7 +13,6 @@
 - [ ] Bug fix (non-breaking change which fixes an issue)
 - [ ] New feature (non-breaking change which adds functionality)
 - [ ] Breaking change (fix or feature that would cause existing functionality to change)
-- [ ] Documentation update
 - [ ] Tests / Refactor / CI
 
 ## Checklist
@@ -22,4 +21,4 @@
 - [ ] Code builds cleanly (`npm run build`)
 - [ ] Unit tests added or updated and passing (`npm test`)
 - [ ] Test coverage covers all new/changed branches
-- [ ] Documentation / `README.md` updated if public APIs changed
+- [ ] Does **not** modify or expand package `README.md` files (full docs live at [ostrojs.com/docs](https://ostrojs.com/docs); the docs repo will be open-sourced soon)

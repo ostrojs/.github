@@ -14,15 +14,15 @@ jobs:
       - name: Post welcome message
         uses: actions/first-interaction@v3
         with:
-          repo-token: ${{ github.token }}
-          issue-message: |
+          repo_token: ${{ github.token }}
+          issue_message: |
             Welcome to **OstroJS**, and thank you for opening your first issue! 🎉
 
             A maintainer will review this shortly. In the meantime:
             - 📖 Docs: https://ostrojs.com/docs
             - 💬 Introduce yourself & join Discussions: https://github.com/ostrojs/ostro/discussions
             - 🛠️ Want to submit a fix? Check our [Contributing Guide](https://github.com/ostrojs/.github/blob/main/CONTRIBUTING.md) (PRs from forks should target the `dev` branch).
-          pr-message: |
+          pr_message: |
             Welcome to **OstroJS**, and thank you for your first Pull Request! 🚀
 
             Here is what happens next:

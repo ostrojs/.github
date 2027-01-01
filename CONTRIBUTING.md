@@ -119,4 +119,4 @@ Before writing code for an open issue, please comment on the issue (or comment `
 
 - **Official Documentation (`https://ostrojs.com/docs`)** is the single source of truth for full guides, tutorials, and API references.
 - **Package `README.md` files** are intentionally kept concise (~30–50 lines: badges, short overview, install + minimal quickstart snippet, and a link to `https://ostrojs.com/docs`) so documentation never drifts out of sync across repositories.
-- To report missing or outdated docs on `ostrojs.com`, please use the **Documentation Improvement** issue form.
+- Please do **not** open documentation or `README.md` expansion PRs/issues on individual `@ostro/*` package repositories — we will **open-source the OstroJS documentation repository soon** so documentation contributions can go directly to `ostrojs.com/docs`.

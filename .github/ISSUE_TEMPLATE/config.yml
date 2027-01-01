@@ -5,7 +5,7 @@ contact_links:
     about: Get help, ask usage questions, or discuss new ideas with the OstroJS community.
   - name: Read the OstroJS Documentation
     url: https://ostrojs.com/docs
-    about: Browse guides, API references, and examples for OstroJS 2.x.
+    about: Browse guides, API references, and examples for OstroJS 2.x. Package READMEs stay minimal — the OstroJS documentation repo will be open-sourced soon!
   - name: Report a Security Vulnerability
     url: https://github.com/ostrojs/.github/blob/main/SECURITY.md
     about: Please report security issues privately rather than opening a public issue.

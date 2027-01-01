@@ -1,0 +1,19 @@
+name: Documentation Improvement
+description: Report missing, unclear, or outdated documentation or README examples.
+title: "docs: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Documentation Page or File
+      placeholder: "e.g. https://ostrojs.com/docs/2.x/permissions or README.md"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What needs to be improved?
+      description: Describe what is missing, confusing, or incorrect.
+    validations:
+      required: true

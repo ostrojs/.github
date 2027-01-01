@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a Question / Start a Discussion
+    url: https://github.com/ostrojs/ostro/discussions
+    about: Get help, ask usage questions, or discuss new ideas with the OstroJS community.
+  - name: Read the OstroJS Documentation
+    url: https://ostrojs.com/docs
+    about: Browse guides, API references, and examples for OstroJS 2.x.
+  - name: Report a Security Vulnerability
+    url: https://github.com/ostrojs/.github/blob/main/SECURITY.md
+    about: Please report security issues privately rather than opening a public issue.

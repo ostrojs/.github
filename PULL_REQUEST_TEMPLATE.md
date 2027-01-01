@@ -1,3 +1,5 @@
+> **Heads up:** Please make sure this Pull Request targets the **`dev`** branch from your fork (direct PRs to `master` are reserved for upstream releases). See our [Contributing Guide](https://github.com/ostrojs/.github/blob/main/CONTRIBUTING.md) for details.
+
 ## Summary
 
 <!-- Briefly describe what this pull request changes and why. -->
@@ -12,11 +14,12 @@
 - [ ] New feature (non-breaking change which adds functionality)
 - [ ] Breaking change (fix or feature that would cause existing functionality to change)
 - [ ] Documentation update
-- [ ] Refactor / chore / CI
+- [ ] Tests / Refactor / CI
 
 ## Checklist
 
-- [ ] Code follows the OstroJS TypeScript conventions and builds cleanly (`npm run build`)
+- [ ] My branch is based on `dev` and this PR targets `dev`
+- [ ] Code builds cleanly (`npm run build`)
 - [ ] Unit tests added or updated and passing (`npm test`)
-- [ ] Test coverage remains at 100% (statements, branches, functions, lines) where applicable
+- [ ] Test coverage covers all new/changed branches
 - [ ] Documentation / `README.md` updated if public APIs changed

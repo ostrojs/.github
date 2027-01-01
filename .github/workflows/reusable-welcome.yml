@@ -6,6 +6,7 @@ on:
 jobs:
   welcome:
     name: Greet First-Time Contributor
+    if: github.event.action == 'opened'
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -55,4 +56,58 @@ jobs:
                 '',
                 'See our [Contributing Guide](https://github.com/ostrojs/.github/blob/main/CONTRIBUTING.md) for more details.'
               ].join('\n')
+            });
+
+  thank-you:
+    name: Thank First-Time Merged Contributor
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Post first-merge thank-you message
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const pr = context.payload.pull_request;
+            const author = pr.user.login;
+            const assoc = pr.author_association || '';
+            const { owner, repo } = context.repo;
+
+            // Skip org owners and existing members
+            if (['OWNER', 'MEMBER'].includes(assoc)) {
+              console.log(`Skipping @${author} (author_association=${assoc}).`);
+              return;
+            }
+
+            // Only post on the contributor's first merged PR in this repository
+            const q = `repo:${owner}/${repo} is:pr is:merged author:${author}`;
+            const search = await github.rest.search.issuesAndPullRequests({ q, per_page: 2 });
+            if (search.data.total_count !== 1) {
+              console.log(`Skipping @${author} (merged PRs in ${repo}: ${search.data.total_count}).`);
+              return;
+            }
+
+            const lines = [
+              `Thank you for your first merged pull request in **${owner}/${repo}**, @${author}! 🎉`,
+              '',
+              `You're now part of the OstroJS contributor community:`,
+              `- 🙌 Want the **\`@ostrojs/contributors\`** badge on your profile? Say hello in [OstroJS Discussions](https://github.com/ostrojs/ostro/discussions) (see [GOVERNANCE.md](https://github.com/ostrojs/.github/blob/main/GOVERNANCE.md)).`,
+              `- 🚀 Ready for the next one? Browse open [\`good first issue\`](https://github.com/search?q=org%3Aostrojs+label%3A%22good+first+issue%22+is%3Aopen+no%3Aassignee+-label%3Aclaimed&type=issues) tickets!`,
+            ];
+            if (repo === 'docs') {
+              lines.push(`- 🌐 Your docs update will go live automatically on **https://ostrojs.com/docs** once \`dev\` promotes to \`2.x\`.`);
+            }
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: pr.number,
+              body: lines.join('\n'),
             });

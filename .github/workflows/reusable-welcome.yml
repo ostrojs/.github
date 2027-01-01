@@ -32,3 +32,28 @@ jobs:
             3. A maintainer will review your changes and squash-merge into `dev` once approved.
 
             Feel free to reach out in [OstroJS Discussions](https://github.com/ostrojs/ostro/discussions) if you need anything!
+
+      - name: Guide fork PRs accidentally targeting master
+        if: >-
+          github.event_name == 'pull_request_target' &&
+          github.event.pull_request.base.ref == 'master' &&
+          github.event.pull_request.head.repo.full_name != github.repository
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: [
+                '👋 Thanks for contributing to **OstroJS**!',
+                '',
+                'This repository reserves `master` for releases. External pull requests should target the **`dev`** branch instead.',
+                '',
+                '**How to fix in 2 clicks:**',
+                '1. Click **Edit** next to the PR title at the top of this page.',
+                '2. Change the **base** branch dropdown from `master` to **`dev`** and click **Change base**.',
+                '',
+                'See our [Contributing Guide](https://github.com/ostrojs/.github/blob/main/CONTRIBUTING.md) for more details.'
+              ].join('\n')
+            });

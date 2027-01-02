@@ -1,0 +1,171 @@
+name: Reusable Weekly Security Audit
+
+on:
+  workflow_call:
+
+jobs:
+  security-audit:
+    name: Scheduled Production Dependency Audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Run npm audit (--omit=dev)
+        id: audit
+        run: |
+          if [ ! -f package.json ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund >/dev/null 2>&1 || true
+          npm audit --omit=dev --json > /tmp/audit.json || true
+          node -e '
+            const fs = require("node:fs");
+            let data = {};
+            try { data = JSON.parse(fs.readFileSync("/tmp/audit.json", "utf8")); } catch {}
+            const m = data.metadata?.vulnerabilities || {};
+            const crit = m.critical || 0;
+            const high = m.high || 0;
+            const mod = m.moderate || 0;
+            const low = m.low || 0;
+
+            const rows = [];
+            for (const [pkg, v] of Object.entries(data.vulnerabilities || {})) {
+              if (v.severity !== "critical" && v.severity !== "high") continue;
+              const via = (v.via || [])
+                .map(x => typeof x === "string" ? x : x.title || x.name)
+                .filter(Boolean)
+                .slice(0, 2)
+                .join("; ")
+                .replace(/\|/g, "\\|");
+              const fix = v.fixAvailable === true
+                ? "Yes"
+                : (v.fixAvailable && v.fixAvailable.name
+                    ? `${v.fixAvailable.name}@${v.fixAvailable.version}${v.fixAvailable.isSemVerMajor ? " (major)" : ""}`
+                    : "Manual");
+              rows.push(`| **${v.severity.toUpperCase()}** | \`${pkg}\` | ${via || "transitive"} | ${fix} |`);
+            }
+            rows.sort((a, b) => (a.includes("CRITICAL") ? -1 : 1) - (b.includes("CRITICAL") ? -1 : 1));
+            fs.writeFileSync("/tmp/audit-summary.json", JSON.stringify({
+              critical: crit,
+              high,
+              moderate: mod,
+              low,
+              rows: rows.slice(0, 25),
+              truncated: Math.max(0, rows.length - 25),
+            }));
+          '
+
+      - name: Create, update, or close tracking issue
+        if: steps.audit.outputs.skip == 'false'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const fs = require('node:fs');
+            const summary = JSON.parse(fs.readFileSync('/tmp/audit-summary.json', 'utf8'));
+            const { critical, high, moderate, low, rows, truncated } = summary;
+            const marker = '<!-- ostrojs-weekly-security-audit -->';
+            const title = 'security: production dependency vulnerabilities detected';
+            const { owner, repo } = context.repo;
+            const nowDate = new Date().toISOString().slice(0, 10);
+
+            console.log(`Audit summary: critical=${critical}, high=${high}, moderate=${moderate}, low=${low}`);
+
+            // Find existing open tracking issue
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const existing = openIssues.find(
+              i => !i.pull_request && i.body && i.body.includes(marker)
+            );
+
+            if (critical === 0 && high === 0) {
+              if (existing) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  body: `✅ **Resolved (${nowDate}):** \`npm audit --omit=dev\` reports **0 critical** and **0 high** vulnerabilities (moderate=${moderate}, low=${low}). Closing automatically.`,
+                });
+                await github.rest.issues.update({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  state: 'closed',
+                  state_reason: 'completed',
+                });
+                console.log(`Closed resolved tracking issue #${existing.number}.`);
+              } else {
+                console.log('Clean — no critical/high vulnerabilities.');
+              }
+              return;
+            }
+
+            // Ensure "security" label exists
+            try {
+              await github.rest.issues.createLabel({
+                owner,
+                repo,
+                name: 'security',
+                color: 'b60205',
+                description: 'Security fix or hardening',
+              });
+            } catch {
+              // label already exists
+            }
+
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const table = rows.length
+              ? [
+                  '| Severity | Package | Via / Advisory | Fix Available |',
+                  '| :--- | :--- | :--- | :--- |',
+                  ...rows,
+                ].join('\n')
+              : '_See the workflow run log for details._';
+
+            const body = [
+              marker,
+              `Automated weekly \`npm audit --omit=dev\` scan on \`${context.ref.replace('refs/heads/', '')}\` (**last checked:** ${nowDate}).`,
+              '',
+              `**Counts:** critical=\`${critical}\` · high=\`${high}\` · moderate=\`${moderate}\` · low=\`${low}\``,
+              '',
+              table,
+              truncated > 0 ? `\n_…and ${truncated} more high/critical entries._` : '',
+              '',
+              `Workflow run: ${runUrl}`,
+              '',
+              '_This single tracking issue updates automatically each week and closes itself once critical and high production vulnerabilities reach 0._',
+            ].filter(Boolean).join('\n');
+
+            if (existing) {
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: existing.number,
+                body,
+              });
+              console.log(`Updated existing tracking issue #${existing.number}.`);
+            } else {
+              const created = await github.rest.issues.create({
+                owner,
+                repo,
+                title,
+                body,
+                labels: ['security'],
+              });
+              console.log(`Created tracking issue #${created.data.number}.`);
+            }

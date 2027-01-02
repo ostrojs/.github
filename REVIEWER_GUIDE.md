@@ -78,8 +78,8 @@ OstroJS onboards human reviewers gradually through the teams defined in [`GOVERN
 3. **Shadow Review Phase (3–5 PRs as `@ostrojs/triage`):**
    - Review incoming PRs on your chosen package(s) first using the **5-Step Rubric** and post a `Comment` review with `blocker:` / `suggestion:` / `nit:` tags.
    - The Project Owner (`@amarksingh`) reviews both the PR and your review feedback to calibrate edge cases, pattern calls, and tone.
-4. **Graduation to `@ostrojs/maintainers` (Scoped Package Access):**
-   - After **5+ accurate, constructive shadow reviews**, you are added to `@ostrojs/maintainers` and scoped in `.github/CODEOWNERS` for your owned package(s) with permission to approve CI runs and approve/merge PRs into **`dev`**.
-   - `master` / `2.x` releases and security/workflow files remain Owner-protected by organization rulesets.
+4. **Graduation to `@ostrojs/maintainers` (Scoped `Write` Access — Zero Settings Control):**
+   - After **5+ accurate, constructive shadow reviews**, you are added to `@ostrojs/maintainers` with the **`Write`** role scoped to your 1–2 owned package(s) and listed in `.github/CODEOWNERS` for `/src/` and `/test/`.
+   - This allows approving CI runs and squash-merging PRs into **`dev` ONLY** — repository/org **Settings, Secrets, Rulesets, `.github/workflows/`, `package.json`, `master` / `2.x` releases, and npm publishing remain strictly Owner-only (`@amarksingh`)**.
 
-Interested in becoming a reviewer? Reach out in [OstroJS Discussions](https://github.com/ostrojs/ostro/discussions) once you have 3+ merged PRs!
+Interested in becoming a reviewer? Submit the **[1-Click Team Onboarding Form](https://github.com/ostrojs/ostro/issues/new?template=team_onboarding.yml)** once you have 3+ merged PRs (our automated bot will verify your contributions immediately)!

@@ -28,8 +28,8 @@ jobs:
 
             Here is what happens next:
             1. Make sure your PR targets the **`dev`** branch (not `master`).
-            2. A maintainer will approve CI (`npm test` and `npm run build`) and review your changes.
-            3. Once your first PR is merged, you're eligible to join **`@ostrojs/contributors`**! See [GOVERNANCE.md](https://github.com/ostrojs/.github/blob/main/GOVERNANCE.md) and say hello in [OstroJS Discussions](https://github.com/ostrojs/ostro/discussions).
+            2. A maintainer will approve CI (`npm test` and `npm run build`) and review your changes against [ARCHITECTURE.md](https://github.com/ostrojs/.github/blob/main/ARCHITECTURE.md).
+            3. Once your first PR is merged, you can apply in 1 click to join **`@ostrojs/contributors`** (and at 3+ merged PRs, apply as a **Code Reviewer** in `@ostrojs/triage`) via our [Team Onboarding Form](https://github.com/ostrojs/ostro/issues/new?template=team_onboarding.yml)!
             - 📝 For documentation edits, open PRs directly in [ostrojs/docs](https://github.com/ostrojs/docs) (live preview URL on every PR).
 
       - name: Guide fork PRs accidentally targeting master
@@ -59,7 +59,7 @@ jobs:
             });
 
   thank-you:
-    name: Thank First-Time Merged Contributor
+    name: Contributor & Reviewer Milestone Invite
     if: >-
       github.event_name == 'pull_request_target' &&
       github.event.action == 'closed' &&
@@ -70,7 +70,7 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - name: Post first-merge thank-you message
+      - name: Post milestone thank-you and 1-click team invite link
         uses: actions/github-script@v7
         with:
           github-token: ${{ github.token }}
@@ -80,34 +80,55 @@ jobs:
             const assoc = pr.author_association || '';
             const { owner, repo } = context.repo;
 
-            // Skip org owners and existing members
-            if (['OWNER', 'MEMBER'].includes(assoc)) {
-              console.log(`Skipping @${author} (author_association=${assoc}).`);
+            // Skip org owner
+            if (assoc === 'OWNER') {
+              console.log(`Skipping @${author} (author_association=OWNER).`);
               return;
             }
 
-            // Only post on the contributor's first merged PR in this repository
-            const q = `repo:${owner}/${repo} is:pr is:merged author:${author}`;
-            const search = await github.rest.search.issuesAndPullRequests({ q, per_page: 2 });
-            if (search.data.total_count !== 1) {
-              console.log(`Skipping @${author} (merged PRs in ${repo}: ${search.data.total_count}).`);
+            // Count total merged PRs across the entire ostrojs org
+            const orgQuery = `org:${owner} is:pr is:merged author:${author}`;
+            const orgSearch = await github.rest.search.issuesAndPullRequests({ q: orgQuery, per_page: 5 });
+            const orgMergedCount = orgSearch.data.total_count;
+            const formUrl = `https://github.com/${owner}/ostro/issues/new?template=team_onboarding.yml`;
+
+            // Milestone 1: First merged PR across OstroJS -> invite to @ostrojs/contributors
+            if (orgMergedCount === 1 && assoc !== 'MEMBER') {
+              const lines = [
+                `Thank you for your first merged pull request in **${owner}/${repo}**, @${author}! 🎉`,
+                '',
+                `You're now eligible to join the OstroJS GitHub organization:`,
+                `- 🙌 **Join \`@ostrojs/contributors\` (1-click form):** [Apply here](${formUrl}) (an automated bot verifies your merged PR immediately — see [GOVERNANCE.md](https://github.com/ostrojs/.github/blob/main/GOVERNANCE.md)).`,
+                `- 🚀 Ready for the next one? Browse open [\`good first issue\`](https://github.com/search?q=org%3Aostrojs+label%3A%22good+first+issue%22+is%3Aopen+no%3Aassignee+-label%3Aclaimed&type=issues) tickets!`,
+              ];
+              if (repo === 'docs') {
+                lines.push(`- 🌐 Your docs update will go live automatically on **https://ostrojs.com/docs** once \`dev\` promotes to \`2.x\`.`);
+              }
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pr.number,
+                body: lines.join('\n'),
+              });
               return;
             }
 
-            const lines = [
-              `Thank you for your first merged pull request in **${owner}/${repo}**, @${author}! 🎉`,
-              '',
-              `You're now part of the OstroJS contributor community:`,
-              `- 🙌 Want the **\`@ostrojs/contributors\`** badge on your profile? Say hello in [OstroJS Discussions](https://github.com/ostrojs/ostro/discussions) (see [GOVERNANCE.md](https://github.com/ostrojs/.github/blob/main/GOVERNANCE.md)).`,
-              `- 🚀 Ready for the next one? Browse open [\`good first issue\`](https://github.com/search?q=org%3Aostrojs+label%3A%22good+first+issue%22+is%3Aopen+no%3Aassignee+-label%3Aclaimed&type=issues) tickets!`,
-            ];
-            if (repo === 'docs') {
-              lines.push(`- 🌐 Your docs update will go live automatically on **https://ostrojs.com/docs** once \`dev\` promotes to \`2.x\`.`);
+            // Milestone 3: 3rd merged PR across OstroJS -> invite to become a Shadow Code Reviewer (@ostrojs/triage)
+            if (orgMergedCount === 3) {
+              const lines = [
+                `Congrats on your **3rd merged pull request** across OstroJS, @${author}! 🏆`,
+                '',
+                `You're now eligible to join **\`@ostrojs/triage\` as a Shadow Code Reviewer** on 1–2 packages you enjoy:`,
+                `- 🔍 **Apply in 1 click:** [Open Team Onboarding Form](${formUrl})`,
+                `- 📐 Review our [Architecture Standards](https://github.com/ostrojs/.github/blob/main/ARCHITECTURE.md) and [Human Reviewer Guide](https://github.com/ostrojs/.github/blob/main/REVIEWER_GUIDE.md) before applying.`,
+              ];
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pr.number,
+                body: lines.join('\n'),
+              });
+              return;
             }
 
-            await github.rest.issues.createComment({
-              owner,
-              repo,
-              issue_number: pr.number,
-              body: lines.join('\n'),
-            });
+            console.log(`No milestone comment needed for @${author} (orgMergedCount=${orgMergedCount}, assoc=${assoc}).`);

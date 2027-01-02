@@ -81,10 +81,12 @@ npm link @ostro/<package-name>
 
 ## Coding & Quality Standards
 
-- Write clean, strict **TypeScript** matching the existing style in the repository.
-- Add or update unit tests for every bug fix or new feature — OstroJS packages target **100% test coverage** (statements, branches, functions, and lines).
+- Follow **[`ARCHITECTURE.md`](ARCHITECTURE.md)** for OstroJS design patterns (`Manager`/Driver, Strategy, `ServiceProvider`, Contracts), SOLID principles, branching conventions, and published `build/` path safety.
+- Write clean, strict **TypeScript** matching the existing style in the repository (4-space indentation, explicit return types and JSDoc on public APIs).
+- Add or update unit tests for every bug fix or new feature — OstroJS packages target **100% test coverage** (statements, branches, functions, and lines) on new and modified code.
 - Ensure both `npm test` and `npm run build` (`tsc --noEmit` + `ostro-build --prepare`) pass before opening a PR.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for PR titles (e.g., `feat: add S3 custom endpoint support`, `fix: resolve guard fallback in HasRoles`, `test: cover LengthAwarePaginator edge cases`).
+- Interested in reviewing PRs? See our **[`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md)** and **[`GOVERNANCE.md`](GOVERNANCE.md)**.
 
 ---
 

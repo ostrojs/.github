@@ -212,3 +212,151 @@ jobs:
               process.exit(1);
             }
           '
+
+      - name: Architecture & code quality advisories (diff-only, non-blocking)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO_NAME: ${{ github.repository }}
+        run: |
+          node <<'QUALITY'
+          const { execFileSync } = require('child_process');
+          const fs = require('fs');
+
+          const isPR = process.env.EVENT_NAME === 'pull_request';
+          const repo = process.env.REPO_NAME || '';
+          const docsUrl = 'https://github.com/ostrojs/.github/blob/main/ARCHITECTURE.md';
+          const summary = ['', '## 🏗️ Architecture & Code Quality Advisories (Diff-Only)', ''];
+
+          if (!isPR || !process.env.BASE_SHA || !process.env.HEAD_SHA) {
+            summary.push('- **Diff Check**: Skipped (non-PR event).');
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');
+            }
+            process.exit(0);
+          }
+
+          const range = `${process.env.BASE_SHA}...${process.env.HEAD_SHA}`;
+          const nameStatus = execFileSync('git', ['diff', '--name-status', range], { encoding: 'utf8' })
+            .split('\n')
+            .filter(Boolean)
+            .map(line => {
+              const parts = line.split('\t');
+              return { status: parts[0], file: parts[parts.length - 1] };
+            });
+
+          const changedFiles = nameStatus.map(e => e.file);
+          const diff = execFileSync('git', ['diff', '--unified=0', range], {
+            encoding: 'utf8',
+            maxBuffer: 10 * 1024 * 1024,
+          });
+
+          const addedByFile = new Map();
+          let currentFile = '';
+          for (const line of diff.split('\n')) {
+            if (line.startsWith('+++ b/')) {
+              currentFile = line.slice(6);
+              if (!addedByFile.has(currentFile)) addedByFile.set(currentFile, []);
+            } else if (line.startsWith('+') && !line.startsWith('+++') && currentFile) {
+              addedByFile.get(currentFile).push(line.slice(1));
+            }
+          }
+
+          const advisories = [];
+          const warn = (file, msg) => {
+            advisories.push(msg);
+            if (file) {
+              console.log(`::warning file=${file}::${msg}`);
+            } else {
+              console.log(`::warning::${msg}`);
+            }
+          };
+
+          // 1. Source changes accompanied by tests
+          const touchedSrc = changedFiles.filter(f => f.startsWith('src/') && /\.(ts|js)$/.test(f));
+          const touchedTests = changedFiles.filter(f => /^(test|tests)\//.test(f) || /\.test\.(ts|js)$/.test(f));
+          if (touchedSrc.length > 0 && touchedTests.length === 0) {
+            warn('', `PR modifies \`src/\` (${touchedSrc.slice(0, 3).join(', ')}) without updating tests. Target 100% branch coverage on new/changed code (${docsUrl}).`);
+          }
+
+          // 2. README policy check (allowlist docs/app/CLI repos)
+          const readmeAllowedRepos = new Set([
+            'ostrojs/docs',
+            'ostrojs/ostrojs.com',
+            'ostrojs/starters',
+            'ostrojs/integration-tests',
+            'ostrojs/installer',
+            'ostrojs/.github',
+            'ostrojs/website',
+            'ostrojs/document',
+          ]);
+          if (changedFiles.includes('README.md') && !readmeAllowedRepos.has(repo)) {
+            warn('README.md', 'Package `README.md` was modified. Full documentation lives in `ostrojs/docs` (targeting `dev`); keep package READMEs minimal unless maintainer-approved.');
+          }
+
+          // 3. Newly added large src/ files (SRP check)
+          for (const { status, file } of nameStatus) {
+            if (status === 'A' && file.startsWith('src/') && /\.(ts|js)$/.test(file) && fs.existsSync(file)) {
+              const lineCount = fs.readFileSync(file, 'utf8').split('\n').length;
+              if (lineCount > 350) {
+                warn(file, `New file \`${file}\` has ${lineCount} lines (>350). Consider splitting responsibilities into focused helpers/modules (${docsUrl}).`);
+              }
+            }
+          }
+
+          // 4. Per-file diff-only code pattern checks on src/
+          const cliRepos = new Set(['ostrojs/installer', 'ostrojs/console']);
+          for (const [file, lines] of addedByFile.entries()) {
+            if (!file.startsWith('src/') || !/\.(ts|js)$/.test(file)) continue;
+            const codeLines = lines.filter(l => {
+              const t = l.trim();
+              return t.length > 0 && !t.startsWith('//') && !t.startsWith('*') && !t.startsWith('/*');
+            });
+
+            // 4a. Large switch dispatch (5+ added case clauses)
+            const caseCount = codeLines.filter(l => /^\s*case\s+.+:/.test(l)).length;
+            if (caseCount >= 5) {
+              warn(file, `Added ${caseCount} \`case\` clauses in \`${file}\`. For extensible drivers/strategies, prefer OstroJS Manager/Driver or Strategy/lookup maps (${docsUrl}).`);
+            }
+
+            // 4b. Deep nesting (>= 4 blocks inside a class method => >= 24 leading spaces on control flow)
+            const deepNested = codeLines.some(l => /^ {24,}(if|for|while|switch|try)\b/.test(l));
+            if (deepNested) {
+              warn(file, `Deeply nested control flow detected in added lines of \`${file}\`. Consider guard clauses (early returns) or extracting a helper (${docsUrl}).`);
+            }
+
+            // 4c. Published build/ package.json relative path pitfall
+            const usesParentPkg = codeLines.some(l => /__dirname.*['"]\.\.['"].*package\.json/.test(l));
+            if (usesParentPkg && fs.existsSync(file)) {
+              const fullSource = fs.readFileSync(file, 'utf8');
+              const checksSameDir = /__dirname\s*,\s*['"]package\.json['"]/.test(fullSource);
+              if (!checksSameDir) {
+                warn(file, `\`${file}\` reads \`../package.json\` relative to \`__dirname\`. Published packages place \`package.json\` inside \`build/\` beside compiled JS — check \`join(__dirname, 'package.json')\` first (${docsUrl}).`);
+              }
+            }
+
+            // 4d. Raw string throws
+            if (codeLines.some(l => /\bthrow\s+['"`]/.test(l))) {
+              warn(file, `Raw string thrown in \`${file}\`. Throw a typed \`Error\` or domain exception class instead (${docsUrl}).`);
+            }
+
+            // 4e. Stray console.log in library packages
+            if (!cliRepos.has(repo) && codeLines.some(l => /\bconsole\.log\s*\(/.test(l))) {
+              warn(file, `Added \`console.log()\` in library file \`${file}\`. Remove debug logs or use \`@ostro/logger\`.`);
+            }
+          }
+
+          if (advisories.length === 0) {
+            summary.push('- ✅ **Architecture & Code Quality**: No diff advisories detected.');
+          } else {
+            summary.push(`- ℹ️ **${advisories.length} advisory note(s)** (non-blocking — see [ARCHITECTURE.md](${docsUrl})):`);
+            for (const item of advisories) {
+              summary.push(`  - ⚠️ ${item}`);
+            }
+          }
+
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');
+          }
+          QUALITY

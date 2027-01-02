@@ -18,6 +18,7 @@
 ## Checklist
 
 - [ ] My branch is based on `dev` and this PR targets `dev`
+- [ ] Follows OstroJS patterns & SOLID conventions in [`ARCHITECTURE.md`](https://github.com/ostrojs/.github/blob/main/ARCHITECTURE.md)
 - [ ] Code builds cleanly (`npm run build`)
 - [ ] Unit tests added or updated and passing (`npm test`)
 - [ ] Test coverage covers all new/changed branches

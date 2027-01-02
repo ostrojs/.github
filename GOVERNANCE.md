@@ -10,9 +10,17 @@ OstroJS is an open-source ecosystem led by its Project Owner (`@amarksingh`) and
 | :--- | :--- | :--- | :--- |
 | **Community Member** | Public | Open an issue, PR, or Discussion | Report bugs, propose features, answer questions, submit PRs to `dev` |
 | **`@ostrojs/contributors`** | Read (Org Member) | **1+ merged PR** in any `ostrojs/*` repo | Join the OstroJS GitHub org, display the OstroJS badge on your profile, collaborate in Discussions & RFCs |
-| **`@ostrojs/triage`** | Triage | **3+ merged PRs** or consistent issue/PR help | Label, organize, and triage issues and PRs across repositories (no direct push/merge access) |
-| **`@ostrojs/maintainers`** | Maintain (Owner-invited) | Consistent high-quality reviews & contributions | Review PRs, approve CI runs, and help guide package roadmaps |
+| **`@ostrojs/triage`** | Triage | **3+ merged PRs** or consistent issue/PR help | Label, organize, and triage issues; perform shadow PR reviews per [`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md) (no direct push/merge access) |
+| **`@ostrojs/maintainers`** | Maintain (Owner-invited) | **5+ calibrated shadow reviews** & consistent contributions | Scoped package code reviews, CI run approvals, `dev` squash-merges, and package roadmap guidance |
 | **Organization Owner** | Admin (`@amarksingh`) | Project Owner | Repository administration, branch rulesets, security policies, releases (`master` & npm OIDC publishing) |
+
+---
+
+## Code Review & Architecture Standards
+
+All code contributors and human reviewers align on two shared references:
+- **[`ARCHITECTURE.md`](ARCHITECTURE.md)** — Canonical OstroJS design patterns (`Manager`/Driver, Strategy, `ServiceProvider`, Contracts), SOLID principles, branching decision matrix, and `build/` packaging rules.
+- **[`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md)** — 5-step PR review rubric, `blocker:` / `suggestion:` / `nit:` severity prefixes, anti-frustration review guidelines, and the shadow-reviewer onboarding ladder.
 
 ---
 
